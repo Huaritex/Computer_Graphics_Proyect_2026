@@ -4,7 +4,7 @@
 **Implementación:** JavaScript, Three.js, WebGL, Vite y GSAP  
 **Rama documentada:** [`fix/visor-parametrico`](https://github.com/Huaritex/Computer_Graphics_Proyect_2026/tree/fix/visor-parametrico)
 
-> **Alcance académico:** este programa representa de forma ilustrativa vigas, columnas y una unión viga–columna a partir de parámetros geométricos. **No calcula cargas, esfuerzos, resistencias, deformaciones ni verifica normas de diseño estructural.** Sus avisos de proximidad son comprobaciones geométricas limitadas y no certifican la seguridad de una estructura.
+> **Alcance académico:** este programa representa de forma ilustrativa vigas, columnas, una unión viga–columna, una estructura de una planta y un edificio abierto de varios niveles con losas y escaleras. **No calcula cargas, esfuerzos, resistencias, deformaciones ni verifica normas de diseño estructural.** Sus avisos de proximidad son comprobaciones geométricas limitadas y no certifican la seguridad de una estructura.
 
 ## Índice
 
@@ -59,7 +59,8 @@ Porque la aplicación resuelve problemas propios de la disciplina: representaci�
 
 | Función | Comportamiento observable | Fundamento gráfico |
 |---|---|---|
-| Generar viga, columna o unión | Crea el hormigón y su armado a partir de medidas y cantidades | Geometría procedural, coordenadas 3D, jerarquía de escena |
+| Generar viga, columna, unión o estructura completa | Crea hormigón y armadura; la estructura combina cuatro zapatas, cuatro columnas, cuatro vigas y una losa con voladizo | Geometría procedural, coordenadas 3D, jerarquía de escena |
+| Generar edificio de varios niveles | Repite una retícula de columnas, vigas y losas; añade zapatas y una escalera lateral | Composición de escena, repetición procedural y transformaciones |
 | Modificar parámetros | El usuario cambia dimensiones y armado y pulsa **Generar modelo** | Regeneración de geometría; validación antes del render |
 | Navegar por la escena | Rotación, zoom y vistas predeterminadas | Cámara en perspectiva, matriz de vista y de proyección |
 | Seleccionar piezas | Clic sobre mallas o elementos de la jerarquía | `THREE.Raycaster` e intersección rayo–malla |
@@ -279,6 +280,10 @@ El importador también admite archivos exportados por el propio visor con propie
 
 Para la unión, el objeto contiene una `beam` y una `column` (consultar [`union-demostracion.json`](public/models/union-demostracion.json)).
 
+La opción **Estructura de una planta** en *Ejemplos* conserva el modelo previo. Su JSON usa `type: "spatial-frame"` y contiene `beam`, `column`, `spanZ`, `slabThickness` y `cantilever` (milímetros); las dimensiones de zapata son opcionales. La longitud de `beam` es la luz longitudinal entre ejes; las vigas terminan en las caras de las columnas. La losa se apoya sobre las vigas y sobresale en el frente; tiene barras superiores en dirección del voladizo e inferiores en la dirección perpendicular. Cuatro zapatas aisladas se sitúan bajo las columnas. Es un modelo geométrico ilustrativo, sin diseño de nudos, anclajes ni comprobación de cargas.
+
+El botón principal **Ver edificio de 4 niveles** carga el ejemplo basado en la imagen de referencia proporcionada por el usuario: cuatro niveles, dos tramos en cada dirección, losas con nervios inferiores, columnas y vigas repetidas, zapatas aisladas y una caja de escaleras abierta a un lado. En *Ejemplos* se puede seleccionar **Edificio de varios niveles** y cambiar niveles, tramos, luces, espesor de losa y voladizo. El JSON utiliza `type: "reinforced-building"`; `levels`, `baysX` y `baysZ` controlan la repetición. La armadura se representa con barras longitudinales y algunos estribos por columna, además de barras en vigas; es una visualización académica simplificada y no detalla anclajes, empalmes ni armado completo de losas y escaleras.
+
 ## 7. Geometría procedural y fundamentos matemáticos
 
 ### 7.1 Generación algorítmica
@@ -395,7 +400,7 @@ La transparencia del visor es un **efecto de composición alfa**; no se está si
 
 ### Texturizado: relación con la asignatura
 
-Las clases estudian texeles, coordenadas UV, buffers de textura y muestreo en fragment shaders. El visor puede cargar assets glTF que contengan materiales y recursos gráficos, pero la geometría estructural generada internamente usa principalmente **materiales por color y propiedades de superficie**, no un sistema propio de mapeo de imágenes UV. Es útil mencionar la diferencia para no atribuir al proyecto un texturizado avanzado que no implementa.
+Las clases estudian texeles, coordenadas UV, buffers de textura y muestreo en fragment shaders. `ConcreteTexture.js` genera una textura de ruido reproducible para el hormigón y un mapa de relieve sutil. Las coordenadas UV de cada cara de la caja se escalan según sus medidas en metros, para conservar un tamaño de grano similar en vigas y columnas. El acero utiliza valores de rugosidad y metalicidad distintos. Estas técnicas son rasterizadas por Three.js; no constituyen un shader GLSL propio ni una simulación física del material.
 
 ## 10. Interacción gráfica
 
@@ -562,7 +567,7 @@ Esta división no implica que la GPU ejecute los cálculos de ingeniería civil:
 
 ### Alcances confirmados en el código
 
-- Representación paramétrica de **vigas, columnas y uniones ilustrativas**.
+- Representación paramétrica de **vigas, columnas, uniones, una estructura de una planta y un edificio abierto de varios niveles**.
 - Geometría procedural de concreto y acero longitudinal/transversal.
 - Escena navegable, selección de mallas, inspector y control de visibilidad.
 - Modos sólido, X-Ray y wireframe.

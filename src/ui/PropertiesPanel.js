@@ -56,7 +56,8 @@ export class PropertiesPanel {
     const element = owner.userData?.element;
     const entity = selected.userData?.entity || {};
     const isJoint = element?.type === 'beam-column-joint';
-    const kindLabels = { concrete: 'Hormigón', rebar: 'Barra longitudinal', stirrup: 'Estribo' };
+    const isFrame = element?.type === 'spatial-frame';
+    const kindLabels = { concrete: 'Hormigón', rebar: 'Barra longitudinal', stirrup: 'Estribo', 'slab-rebar': 'Armadura de losa', 'footing-rebar': 'Armadura de zapata', 'building-rebar': 'Armadura longitudinal' };
     const title = element?.id || entity.elementId || selected.name || 'Elemento';
     const sections = [];
     const addDimensions = (member, label) => {
@@ -88,6 +89,43 @@ export class PropertiesPanel {
     if (isJoint) {
       addDimensions(element.column, 'Columna'); addReinforcement(element.column, 'Armadura de columna');
       addDimensions(element.beam, 'Viga'); addReinforcement(element.beam, 'Armadura de viga');
+    } else if (isFrame) {
+      sections.push({ title: 'Estructura de una planta', rows: [
+        ['Luz longitudinal', `${element.beam.length} mm`],
+        ['Luz transversal', `${element.spanZ} mm`],
+        ['Altura de columnas', `${element.column.height} mm`],
+        ['Espesor de losa', `${element.slabThickness} mm`],
+        ['Voladizo', `${element.cantilever} mm`],
+        ['Elementos', '4 zapatas + 4 columnas + 4 vigas + 1 losa'],
+      ] });
+    } else if (element?.type === 'slab') {
+      sections.push({ title: 'Losa armada', rows: [
+        ['Ancho', `${element.width} mm`], ['Profundidad', `${element.depth} mm`],
+        ['Espesor', `${element.thickness} mm`], ['Separación de barras', `${element.spacing} mm`],
+      ] });
+    } else if (element?.type === 'footing') {
+      addDimensions(element, 'Zapata aislada');
+    } else if (element?.type === 'reinforced-building') {
+      sections.push({ title: 'Edificio de hormigón armado', rows: [
+        ['Niveles', `${element.levels}`],
+        ['Tramos longitudinales', `${element.baysX}`],
+        ['Tramos transversales', `${element.baysZ}`],
+        ['Altura de planta', `${element.column.height} mm`],
+        ['Losa', `${element.slabThickness} mm`],
+        ['Voladizo frontal', `${element.cantilever} mm`],
+        ['Caja de escalera', `${element.stairWidth} mm`],
+      ] });
+    } else if (element?.type === 'building-slab') {
+      sections.push({ title: 'Losa de nivel', rows: [
+        ['Ancho', `${element.width} mm`], ['Profundidad', `${element.depth} mm`],
+        ['Espesor', `${element.thickness} mm`],
+      ] });
+    } else if (element?.type === 'foundation') {
+      sections.push({ title: 'Cimentación', rows: [['Zapatas aisladas', `${element.count}`]] });
+    } else if (element?.type === 'building-level') {
+      sections.push({ title: 'Nivel', rows: [['Número', `${element.level}`], ['Altura de planta', `${element.height} mm`]] });
+    } else if (element?.type === 'stairs') {
+      sections.push({ title: 'Escalera', rows: [['Tramos', `${element.flights}`], ['Desnivel', `${element.rise} mm`]] });
     } else if (element && ['beam', 'column'].includes(element.type)) {
       addDimensions(element, element.type === 'beam' ? 'Geometría de viga' : 'Geometría de columna');
       addReinforcement(element, 'Armadura');
@@ -99,9 +137,10 @@ export class PropertiesPanel {
       ['Longitud de pieza', Number.isFinite(entity.length) ? `${Number(entity.length).toFixed(0)} mm` : 'No disponible'],
       ['Estado', this.isVisible(selected) ? 'Visible' : 'Oculto'],
     ];
-    if (!isJoint && !element?.type) instanceRows.push(['Geometría', 'Modelo importado; los parámetros estructurales no están disponibles']);
+    if (!isJoint && !isFrame && !element?.type) instanceRows.push(['Geometría', 'Modelo importado; los parámetros estructurales no están disponibles']);
     sections.push({ title: 'Pieza seleccionada', rows: instanceRows });
-    return { title, id: entity.id || element?.id || selected.name || '—', kind: isJoint ? 'Unión viga-columna' : (element?.type === 'beam' ? 'Viga' : element?.type === 'column' ? 'Columna' : kindLabels[entity.kind] || selected.type), subtitle: isJoint ? 'Conjunto estructural · dimensiones en mm' : `${entity.elementId || title} · dimensiones en mm`, sections };
+    const kinds = { beam: 'Viga', column: 'Columna', slab: 'Losa', footing: 'Zapata', 'reinforced-building': 'Edificio', 'building-slab': 'Losa', foundation: 'Cimentación', 'building-level': 'Nivel', stairs: 'Escalera' };
+    return { title, id: entity.id || element?.id || selected.name || '—', kind: isFrame ? 'Estructura de hormigón armado' : isJoint ? 'Unión viga-columna' : kinds[element?.type] || kindLabels[entity.kind] || selected.type, subtitle: isJoint || isFrame || element?.type === 'reinforced-building' ? 'Conjunto estructural · dimensiones en mm' : `${entity.elementId || title} · dimensiones en mm`, sections };
   }
   isVisible(object) {
     for (let current = object; current; current = current.parent) {
