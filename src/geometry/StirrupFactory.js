@@ -6,8 +6,8 @@ export class StirrupFactory {
   constructor(materialOptions = {}) {
     this.material = new THREE.MeshStandardMaterial({
       color: materialOptions.color ?? DEFAULT_MATERIALS.stirrup,
-      roughness: 0.5,
-      metalness: 0.1,
+      roughness: 0.4,
+      metalness: 0.65,
     });
   }
 

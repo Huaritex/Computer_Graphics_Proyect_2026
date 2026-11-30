@@ -7,8 +7,8 @@ export class RebarFactory {
   constructor(materialOptions = {}) {
     this.material = new THREE.MeshStandardMaterial({
       color: materialOptions.color ?? DEFAULT_MATERIALS.rebar,
-      roughness: 0.55,
-      metalness: 0.15,
+      roughness: 0.38,
+      metalness: 0.72,
     });
   }
 
@@ -16,14 +16,14 @@ export class RebarFactory {
     const diameter = options.diameter ?? 16;
     const radius = mmToScene(diameter) / 2;
     const length = start.distanceTo(end);
-    const geometry = new THREE.CylinderGeometry(radius, radius, length, 12, 1, false);
+    const geometry = new THREE.CylinderGeometry(radius, radius, length, 16, 1, false);
     const mesh = new THREE.Mesh(geometry, this.material);
     alignCylinderAlong(mesh, start, end);
     mesh.name = options.id || `${options.elementId || 'bar'}-rebar`;
     return makeEntity(mesh, {
       id: mesh.name,
       elementId: options.elementId || mesh.name,
-      kind: 'rebar',
+      kind: options.kind ?? 'rebar',
       diameter,
       position: mesh.position.clone(),
       count: 1,

@@ -36,9 +36,11 @@ export class CameraManager {
     this.controls.target.set(0, 1.2, 0);
     this.controls.update();
   }
-  fit(radius) {
-    const distance = Math.max(radius * 2.2, 6);
-    this.camera.position.set(distance * 0.72, distance * 0.48, distance * 0.82);
+  fit(radius, viewZ = 1) {
+    const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * this.camera.aspect);
+    const distance = Math.max(radius / Math.sin(Math.min(verticalFov, horizontalFov) / 2) * 1.15, 6);
+    this.camera.position.set(0.72, 0.48, 0.82 * viewZ).normalize().multiplyScalar(distance);
     this.controls.target.set(0, 0, 0);
     this.controls.update();
   }

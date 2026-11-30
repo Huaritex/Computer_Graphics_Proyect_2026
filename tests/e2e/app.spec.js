@@ -2,6 +2,44 @@ import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test.describe('Visualizador paramétrico', () => {
+  test('genera y muestra la estructura completa', async ({ page }, testInfo) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/');
+    await page.locator('#frame-example-button').click();
+    await expect(page.locator('#model-name')).toHaveText('Estructura de hormigón armado con losa y voladizo');
+    await expect(page.locator('#element-type')).toHaveValue('frame');
+    await expect(page.locator('#frame-span-z')).toHaveValue('3000');
+    await expect(page.locator('#frame-slab-thickness')).toHaveValue('160');
+    await expect(page.locator('#frame-cantilever')).toHaveValue('800');
+    await expect(page.locator('#scene-tree')).toContainText('P-01-VZ-02');
+    await expect(page.locator('#scene-tree')).toContainText('P-01-L-01');
+    await expect(page.locator('#scene-tree')).toContainText('P-01-Z-01');
+    await expect(page.locator('#validation-panel')).toContainText('Sin separaciones insuficientes');
+    await page.screenshot({ path: testInfo.outputPath('estructura-solida.png') });
+    await page.getByRole('button', { name: 'X-Ray' }).click();
+    await expect(page.getByRole('button', { name: 'X-Ray' })).toHaveClass(/active/);
+    await page.screenshot({ path: testInfo.outputPath('estructura-hormigon-armado.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('muestra el edificio de varios niveles de la referencia', async ({ page }, testInfo) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/');
+    await expect(page.locator('#building-example-button')).toBeInViewport();
+    await page.locator('#building-example-button').click();
+    await expect(page.locator('#model-name')).toContainText('Edificio de hormigón armado');
+    await expect(page.locator('#element-type')).toHaveValue('building');
+    await expect(page.locator('#scene-tree')).toContainText('Nivel 4');
+    await expect(page.locator('#scene-tree')).toContainText('E-01-N4-escalera');
+    await page.screenshot({ path: testInfo.outputPath('edificio-solido.png') });
+    await page.getByRole('button', { name: 'X-Ray' }).click();
+    await expect(page.getByRole('button', { name: 'X-Ray' })).toHaveClass(/active/);
+    await page.screenshot({ path: testInfo.outputPath('edificio-xray.png') });
+    expect(errors).toEqual([]);
+  });
+
   test('carga y permite las operaciones principales', async ({ page }, testInfo) => {
     const jsErrors = [];
     page.on('pageerror', (error) => jsErrors.push(error.message));

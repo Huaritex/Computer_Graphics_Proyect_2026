@@ -59,6 +59,8 @@ export class App {
       setCameraPreset: (preset) => { this.state.set('cameraPreset', preset); this.cameraInteraction?.animatePreset(preset); },
       setLighting: (name) => { this.state.set('lighting', name); this.lightingManager?.setPreset(name); },
       loadExample: () => this.loadExample(),
+      loadFrameExample: () => this.loadFrameExample(),
+      loadBuildingExample: () => this.loadBuildingExample(),
       generateModel: (type, parameters) => this.generateModel(type, parameters),
       clearModel: () => this.clearModel(),
       resetCamera: () => this.resetCamera(),
@@ -78,10 +80,24 @@ export class App {
     });
     this.generateModel('joint', { beam: member('beam'), column: member('column') });
   }
+  loadFrameExample() {
+    this.generateModel('frame', {
+      ...DEFAULTS.frame,
+      beam: { id: 'V-01', type: 'beam', ...DEFAULTS.beam, rebar: { ...DEFAULTS.rebar }, stirrup: { ...DEFAULTS.stirrup } },
+      column: { id: 'C-01', type: 'column', ...DEFAULTS.column, rebar: { ...DEFAULTS.rebar }, stirrup: { ...DEFAULTS.stirrup } },
+    });
+  }
+  loadBuildingExample() {
+    this.generateModel('building', {
+      ...DEFAULTS.building,
+      beam: { id: 'V-01', type: 'beam', ...DEFAULTS.beam, rebar: { ...DEFAULTS.rebar }, stirrup: { ...DEFAULTS.stirrup } },
+      column: { id: 'C-01', type: 'column', ...DEFAULTS.column, rebar: { ...DEFAULTS.rebar }, stirrup: { ...DEFAULTS.stirrup } },
+    });
+  }
   generateModel(type, parameters = {}) {
-    const element = type === 'joint'
-      ? { id: 'J-01', ...parameters, type: 'beam-column-joint' }
-      : parameters;
+    const element = type === 'joint' ? { id: 'J-01', ...parameters, type: 'beam-column-joint' }
+      : type === 'frame' ? { id: 'P-01', ...parameters, type: 'spatial-frame' }
+        : type === 'building' ? { id: 'E-01', ...parameters, type: 'reinforced-building' } : parameters;
     const validation = validateInput(element);
     if (!validation.valid) {
       this.ui.setStatus(validation.errors.join('. '), 'error');
@@ -91,9 +107,9 @@ export class App {
     this.discardModel();
     this.sceneManager.modelRoot.add(object);
     const fit = this.sceneManager.fitObject(object, this.cameraManager.controls);
-    this.cameraManager.fit(fit.radius);
+    this.cameraManager.fit(fit.radius, type === 'frame' ? -1 : 1);
     this.applyRenderMode();
-    const names = { beam: 'Viga rectangular', column: 'Columna rectangular', joint: 'Unión viga-columna' };
+    const names = { beam: 'Viga rectangular', column: 'Columna rectangular', joint: 'Unión viga-columna', frame: 'Estructura de hormigón armado con losa y voladizo', building: `Edificio de hormigón armado de ${element.levels ?? DEFAULTS.building.levels} niveles` };
     this.model = { type, parameters: structuredClone(object.userData.element) };
     this.ui.parameterPanel.setModel(type, this.model.parameters);
     this.state.set({ modelName: names[type] || 'Modelo estructural', exploded: false, visibility: {} });

@@ -8,6 +8,7 @@ export class ParameterPanel {
   render(container) {
     container.innerHTML = `
       <div class="panel-heading"><span>Parámetros</span></div>
+      <div class="quick-example"><button class="wide-button" id="building-example-button">Ver edificio de 4 niveles</button><small>Losas · columnas · vigas · escaleras</small></div>
       <div class="panel-scroll">
         <section class="control-section"><h3>Visualización</h3>
           <div class="segmented three" id="mode-controls">
@@ -43,7 +44,25 @@ export class ParameterPanel {
         </section>
         <section class="control-section"><h3>Ejemplos</h3>
           <label for="element-type">Tipo de elemento
-            <select id="element-type" name="elementType"><option value="beam">Viga</option><option value="column">Columna</option><option value="joint" selected>Unión viga-columna</option></select>
+            <select id="element-type" name="elementType"><option value="beam">Viga</option><option value="column">Columna</option><option value="joint" selected>Unión viga-columna</option><option value="frame">Estructura de una planta</option><option value="building">Edificio de varios niveles</option></select>
+          </label>
+          <label class="frame-span-field building-field" hidden>Niveles
+            <input id="building-levels" type="number" min="2" max="5" step="1" value="4">
+          </label>
+          <label class="frame-span-field building-field" hidden>Tramos longitudinales
+            <input id="building-bays-x" type="number" min="1" max="3" step="1" value="2">
+          </label>
+          <label class="frame-span-field building-field" hidden>Tramos transversales
+            <input id="building-bays-z" type="number" min="1" max="3" step="1" value="2">
+          </label>
+          <label class="frame-span-field" id="frame-span-field" hidden>Luz transversal (mm)
+            <input id="frame-span-z" type="number" min="1" value="3000">
+          </label>
+          <label class="frame-span-field" id="frame-slab-field" hidden>Espesor de losa (mm)
+            <input id="frame-slab-thickness" type="number" min="73" value="160">
+          </label>
+          <label class="frame-span-field" id="frame-cantilever-field" hidden>Voladizo (mm)
+            <input id="frame-cantilever" type="number" min="0" value="800">
           </label>
           ${['beam', 'column'].map(type => `
             <fieldset class="member-fields" data-member="${type}">
@@ -64,6 +83,7 @@ export class ParameterPanel {
             </fieldset>`).join('')}
           <button class="wide-button" id="generate-button">Generar modelo</button>
           <button class="wide-button secondary" id="example-button">Escena de unión</button>
+          <button class="wide-button secondary" id="frame-example-button">Estructura de una planta</button>
           <button class="wide-button secondary" id="clear-button">Limpiar modelo</button>
         </section>
       </div>`;
@@ -89,6 +109,8 @@ export class ParameterPanel {
     container.querySelectorAll('#camera-presets button').forEach((button) => button.addEventListener('click', () => this.actions.setCameraPreset(button.dataset.preset)));
     container.querySelector('#lighting-select').addEventListener('change', (event) => this.actions.setLighting(event.target.value));
     container.querySelector('#example-button').addEventListener('click', () => this.actions.loadExample());
+    container.querySelector('#frame-example-button').addEventListener('click', () => this.actions.loadFrameExample());
+    container.querySelector('#building-example-button').addEventListener('click', () => this.actions.loadBuildingExample());
     container.querySelector('#clear-button').addEventListener('click', () => this.actions.clearModel());
     this.container = container;
     this.setModel('joint', {
@@ -117,19 +139,35 @@ export class ParameterPanel {
           stirrup: { diameter: value('stirrup'), spacing: value('spacing') },
         };
       };
-      this.actions.generateModel(type, type === 'joint' ? { beam: read('beam'), column: read('column') } : read(type));
+      const members = { beam: read('beam'), column: read('column') };
+      const parameters = ['frame', 'building'].includes(type)
+        ? {
+          ...members,
+          spanZ: Number(container.querySelector('#frame-span-z').value),
+          slabThickness: Number(container.querySelector('#frame-slab-thickness').value),
+          cantilever: Number(container.querySelector('#frame-cantilever').value),
+          ...(type === 'building' ? {
+            levels: Number(container.querySelector('#building-levels').value),
+            baysX: Number(container.querySelector('#building-bays-x').value),
+            baysZ: Number(container.querySelector('#building-bays-z').value),
+          } : {}),
+        }
+        : type === 'joint' ? members : members[type];
+      this.actions.generateModel(type, parameters);
     });
   }
   updateMemberVisibility() {
     const type = this.container.querySelector('#element-type').value;
     this.container.querySelectorAll('[data-member]').forEach(fieldset => {
-      fieldset.hidden = type !== 'joint' && fieldset.dataset.member !== type;
+      fieldset.hidden = !['joint', 'frame', 'building'].includes(type) && fieldset.dataset.member !== type;
     });
+    this.container.querySelectorAll('#frame-span-field, #frame-slab-field, #frame-cantilever-field').forEach(field => { field.hidden = !['frame', 'building'].includes(type); });
+    this.container.querySelectorAll('.building-field').forEach(field => { field.hidden = type !== 'building'; });
   }
   setModel(type, parameters) {
     this.container.querySelector('#element-type').value = type;
     for (const member of ['beam', 'column']) {
-      const data = type === 'joint' ? parameters[member] : type === member ? parameters : null;
+      const data = ['joint', 'frame', 'building'].includes(type) ? parameters[member] : type === member ? parameters : null;
       if (!data) continue;
       const values = {
         width: data.width, depth: data.depth, length: member === 'beam' ? data.length : data.height,
@@ -142,6 +180,17 @@ export class ParameterPanel {
       for (const [field, value] of Object.entries(values)) {
         if (value !== undefined) this.container.querySelector(`#${member}-${field}`).value = value;
       }
+    }
+    if (['frame', 'building'].includes(type)) {
+      this.container.querySelector('#frame-span-z').value = parameters.spanZ;
+      const defaults = DEFAULTS[type];
+      this.container.querySelector('#frame-slab-thickness').value = parameters.slabThickness ?? defaults.slabThickness;
+      this.container.querySelector('#frame-cantilever').value = parameters.cantilever ?? defaults.cantilever;
+    }
+    if (type === 'building') {
+      this.container.querySelector('#building-levels').value = parameters.levels ?? DEFAULTS.building.levels;
+      this.container.querySelector('#building-bays-x').value = parameters.baysX ?? DEFAULTS.building.baysX;
+      this.container.querySelector('#building-bays-z').value = parameters.baysZ ?? DEFAULTS.building.baysZ;
     }
     this.updateMemberVisibility();
   }

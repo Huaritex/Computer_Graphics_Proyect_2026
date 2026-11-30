@@ -21,6 +21,22 @@ export const DEFAULTS = Object.freeze({
     diameter: 10,
     spacing: 150,
   }),
+  frame: Object.freeze({
+    spanZ: 3000,
+    slabThickness: 160,
+    cantilever: 800,
+    footingWidth: 900,
+    footingHeight: 350,
+  }),
+  building: Object.freeze({
+    levels: 4,
+    baysX: 2,
+    baysZ: 2,
+    spanZ: 3000,
+    slabThickness: 180,
+    cantilever: 600,
+    stairWidth: 2200,
+  }),
   clearance: 25,
 });
 

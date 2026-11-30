@@ -3,7 +3,7 @@ export const elementSchema = {
   required: ['id', 'type'],
   properties: {
     id: { type: 'string' },
-    type: { enum: ['beam', 'column', 'beam-column-joint'] },
+    type: { enum: ['beam', 'column', 'beam-column-joint', 'spatial-frame', 'reinforced-building'] },
   },
 };
 
@@ -40,6 +40,14 @@ export const structuralSchema = Object.freeze({
   joint: {
     type: 'object',
     required: ['id', 'type', 'beam', 'column'],
+  },
+  frame: {
+    type: 'object',
+    required: ['id', 'type', 'beam', 'column', 'spanZ'],
+  },
+  building: {
+    type: 'object',
+    required: ['id', 'type', 'beam', 'column', 'spanZ', 'levels', 'baysX', 'baysZ'],
   },
 });
 
